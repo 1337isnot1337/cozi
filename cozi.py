@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import filecmp
 import os
 import subprocess
 import shutil
@@ -74,6 +75,15 @@ def add_plugin(git_link):
         add_single_plugin(git_link)
 
 
+def copy_changed_file(src, dst):
+    if not os.path.isfile(dst) or not filecmp.cmp(src, dst, shallow=False):
+        return shutil.copy2(src, dst)
+    source, target = os.stat(src), os.stat(dst)
+    if (source.st_mode, source.st_mtime_ns) != (target.st_mode, target.st_mtime_ns):
+        shutil.copystat(src, dst)
+    return dst
+
+
 def copy_plugin(repo_name):
     plugin_path = os.path.join(PLUGIN_REPOS, repo_name)
     dest_path = os.path.join(MAIN_REPO, "src", "userplugins", repo_name)
@@ -86,9 +96,11 @@ def copy_plugin(repo_name):
     os.makedirs(os.path.join(MAIN_REPO, "src", "userplugins"), exist_ok=True)
 
     try:
+        filecmp.clear_cache()
         shutil.copytree(
             plugin_path,
             dest_path,
+            copy_function=copy_changed_file,
             dirs_exist_ok=True,
             ignore=shutil.ignore_patterns(".git"),
         )
@@ -333,7 +345,9 @@ def add_single_plugin(git_link):
     imports = set()
     import_pattern = re.compile(r"""from\s+['"]([^'"]+)['"]""")
 
-    for root, _, files in os.walk(plugin_path):
+    for root, dirs, files in os.walk(plugin_path):
+        if ".git" in dirs:
+            dirs.remove(".git")
         for file in files:
             if file.endswith(".js") or file.endswith(".ts"):
                 with open(Path(root) / file, "r", encoding="utf-8", errors="ignore") as f:
@@ -357,6 +371,7 @@ def add_single_plugin(git_link):
 
         if (
             imp in BUILTINS
+            or (imp in installed_deps and (Path(MAIN_REPO) / "node_modules" / imp).is_dir())
             or any(imp.startswith(prefix) for prefix in SKIP_IMPORTS)
             or imp.startswith(".")
             or imp.startswith("/")
@@ -534,7 +549,6 @@ def cozi_status():
 
 
 def main():
-    initialize_cozi()
     if len(sys.argv) > 1 and sys.argv[1] in ("-v", "verbose"):
         global VERBOSE
         VERBOSE = True
@@ -558,6 +572,9 @@ def main():
         "uninstall": uninstall_cozi,
         "help": cozi_help,
     }
+
+    if command in ("add", "import", "patch", "update"):
+        initialize_cozi()
 
     if command in commands:
         if len(sys.argv) > 2:
