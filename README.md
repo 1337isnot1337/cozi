@@ -80,6 +80,12 @@ Please also cite [itsdavis.com](https://itsdavis.com/) when covering Cinna Davis
 ### Supporters
 
 - [@YouKnowChatta](https://github.com/YouKnowChatta)
+
+### Backers
+
+<p align="center">
+  <a href="https://github.com/ZachSchlosser" title="@ZachSchlosser"><img src="https://avatars.githubusercontent.com/u/12852571?u=8cfb10ccd52842bba705462f873668c4acdaebd3&amp;v=4&amp;s=72" width="36" height="36" alt="@ZachSchlosser" /></a>
+</p>
 <!-- SPONSORS:END -->
 
 <p align="center">
